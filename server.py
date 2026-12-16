@@ -603,6 +603,136 @@ def play_sonos_playlist(speaker: str, name: str, replace_queue: bool = True) -> 
     return _enqueue_and_play(coord, playlist, replace_queue)
 
 
+
+def _playlist(sp: SoCo, name: str, wait: bool = False) -> Any:
+    """Find a Sonos Playlist by name. With wait, allow a few seconds for a
+    playlist just created on another speaker to show up on this one."""
+    for _ in range(10 if wait else 1):
+        try:
+            return _match(list(sp.get_sonos_playlists(complete_result=True)), name, "playlist")
+        except ValueError:
+            if not wait:
+                raise
+            time.sleep(0.5)
+    return _match(list(sp.get_sonos_playlists(complete_result=True)), name, "playlist")
+
+
+def _playlist_tracks(sp: SoCo, playlist: Any) -> list[Any]:
+    return list(sp.music_library.browse(ml_item=playlist, max_items=1000))
+
+
+def _playlist_view(sp: SoCo, playlist: Any) -> dict[str, Any]:
+    tracks = _playlist_tracks(sp, playlist)
+    return {
+        "playlist": playlist.title,
+        "total": len(tracks),
+        "tracks": [{"position": i + 1, **_item(t)} for i, t in enumerate(tracks)],
+    }
+
+
+@tool(annotations=READ)
+def get_sonos_playlist(name: str) -> dict[str, Any]:
+    """List the tracks in a Sonos Playlist. Positions are numbered from 1."""
+    sp = _any()
+    return _playlist_view(sp, _playlist(sp, name))
+
+
+@tool()
+def create_sonos_playlist(name: str, from_queue_of: str | None = None) -> dict[str, Any]:
+    """Create a new Sonos Playlist.
+
+    It starts empty, or set from_queue_of to a speaker to save that speaker's
+    current queue as the playlist.
+    """
+    # All playlist edits go through one speaker so each call sees the last one's result.
+    sp = _any()
+    existing = [p.title for p in sp.get_sonos_playlists(complete_result=True)]
+    if any(_norm(t) == _norm(name) for t in existing):
+        raise ValueError(f"A Sonos Playlist named {name!r} already exists")
+    if from_queue_of:
+        _coord(from_queue_of).create_sonos_playlist_from_queue(name)
+    else:
+        sp.create_sonos_playlist(name)
+    return _playlist_view(sp, _playlist(sp, name, wait=True))
+
+
+@tool()
+def add_to_sonos_playlist(
+    playlist: str, speaker: str, queue_positions: list[int] | None = None
+) -> dict[str, Any]:
+    """Add tracks from a speaker's queue to the end of a Sonos Playlist.
+
+    With no queue_positions, adds the track that speaker is playing now.
+    Otherwise adds the given queue positions (numbered from 1, see get_queue).
+    Radio stations, TV and line-in cannot be added.
+    """
+    coord = _coord(speaker)
+    home = _any()
+    target = _playlist(home, playlist)
+    if queue_positions is None:
+        if coord.is_playing_radio or coord.is_playing_tv or coord.is_playing_line_in:
+            raise ValueError("That speaker is not playing a track from its queue")
+        current = int(coord.get_current_track_info().get("playlist_position") or 0)
+        if current < 1:
+            raise ValueError("That speaker has no current track")
+        queue_positions = [current]
+    size = coord.queue_size
+    for pos in queue_positions:
+        if not 1 <= pos <= size:
+            raise ValueError(f"Queue position {pos} is out of range (queue has {size} tracks)")
+    for pos in queue_positions:
+        item = coord.get_queue(start=pos - 1, max_items=1)[0]
+        home.add_item_to_sonos_playlist(item, target)
+    return _playlist_view(home, target)
+
+
+@tool()
+def remove_from_sonos_playlist(playlist: str, positions: list[int]) -> dict[str, Any]:
+    """Remove tracks from a Sonos Playlist by position (numbered from 1, see get_sonos_playlist)."""
+    sp = _any()
+    target = _playlist(sp, playlist)
+    total = len(_playlist_tracks(sp, target))
+    for pos in positions:
+        if not 1 <= pos <= total:
+            raise ValueError(f"Position {pos} is out of range (playlist has {total} tracks)")
+    for pos in sorted(set(positions), reverse=True):  # highest first so positions stay valid
+        sp.remove_from_sonos_playlist(target, pos - 1)
+    return _playlist_view(sp, target)
+
+
+@tool()
+def move_in_sonos_playlist(playlist: str, from_position: int, to_position: int) -> dict[str, Any]:
+    """Move one track to a new position within a Sonos Playlist (positions numbered from 1)."""
+    sp = _any()
+    target = _playlist(sp, playlist)
+    total = len(_playlist_tracks(sp, target))
+    for pos in (from_position, to_position):
+        if not 1 <= pos <= total:
+            raise ValueError(f"Position {pos} is out of range (playlist has {total} tracks)")
+    sp.move_in_sonos_playlist(target, from_position - 1, to_position - 1)
+    return _playlist_view(sp, target)
+
+
+@tool()
+def clear_sonos_playlist(name: str) -> dict[str, Any]:
+    """Remove every track from a Sonos Playlist, keeping the empty playlist."""
+    sp = _any()
+    target = _playlist(sp, name)
+    sp.clear_sonos_playlist(target)
+    return _playlist_view(sp, target)
+
+
+@tool(annotations=ToolAnnotations(destructiveHint=True))
+def delete_sonos_playlist(name: str) -> dict[str, Any]:
+    """Permanently delete a Sonos Playlist. The name must match exactly. This cannot be undone."""
+    sp = _any()
+    matches = [p for p in sp.get_sonos_playlists(complete_result=True) if _norm(p.title) == _norm(name)]
+    if len(matches) != 1:
+        raise ValueError(f"No Sonos Playlist is named exactly {name!r}")
+    sp.remove_sonos_playlist(matches[0])
+    return {"deleted": matches[0].title}
+
+
 LibraryKind = Literal["artists", "albums", "tracks", "genres", "composers", "playlists"]
 
 

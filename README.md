@@ -20,6 +20,7 @@ network as the speakers.
 | Grouping | `group_speakers`, `ungroup_speaker`, `group_all` |
 | Queue | `get_queue`, `play_from_queue`, `remove_from_queue`, `clear_queue` |
 | Music | `list_favorites`, `play_favorite`, `list_sonos_playlists`, `play_sonos_playlist`, `search_library`, `play_library_item` |
+| Editing Sonos Playlists | `get_sonos_playlist`, `create_sonos_playlist` (empty or from a queue), `add_to_sonos_playlist` (from a speaker's queue), `remove_from_sonos_playlist`, `move_in_sonos_playlist`, `clear_sonos_playlist`, `delete_sonos_playlist` |
 | Timers and alarms | `set_sleep_timer`, `list_alarms`, `set_alarm_enabled`, `set_status_light` |
 
 Speakers are named by room. Names are case-insensitive, and a partial name
@@ -95,6 +96,9 @@ To stop and remove it, run the same command with `bootout` in place of
 - **Streaming services.** Favorites from most services play. Some services
   (YouTube Music is one) refuse to start over the local protocol and return a
   UPnP error; those need the Sonos app or the official cloud API.
+- **Adding to a Sonos Playlist** takes tracks from a speaker's queue: play or
+  queue the music first, then add the current track or chosen queue positions.
+  There is no search of streaming services.
 - `search_library` searches a music share you have added to Sonos (a NAS or a
   computer). It does not search streaming services.
 
