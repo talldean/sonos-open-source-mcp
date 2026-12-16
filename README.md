@@ -3,7 +3,8 @@
 An MCP server that wraps [SoCo](https://github.com/SoCo/SoCo), the open source
 Python Sonos controller. It gives an MCP client (Claude Code, Claude Desktop,
 and others) what open source Sonos controllers have, which is often more than
-the official Sonos MCP: the queue, EQ, alarms, sleep timers, line-in, the local
+the official Sonos MCP: queue and playlist editing, share links, EQ and home
+theater settings, alarms, sleep timers, announcements, line-in, the local
 music library and direct URL playback.
 
 Everything goes over your local network. There is no Sonos account, API key or
@@ -12,20 +13,28 @@ network as the speakers.
 
 ## Tools
 
+53 tools, grouped by what they do.
+
 | Area | Tools |
 | --- | --- |
-| Speakers | `list_speakers`, `speaker_info`, `now_playing` |
+| Speakers | `list_speakers`, `speaker_info` (model, EQ, battery, home theater setup), `now_playing` |
 | Playback | `playback` (play, pause, stop, next, previous), `seek`, `set_play_mode` (shuffle, repeat, crossfade), `play_uri`, `switch_source` (TV, line-in) |
-| Volume and sound | `set_volume`, `adjust_volume`, `set_mute`, `set_sound` (bass, treble, loudness, night mode, speech enhancement) |
+| Volume and sound | `set_volume`, `adjust_volume`, `set_mute`, `ramp_volume` (fade to a level), `set_sound` (bass, treble, loudness, night mode, speech enhancement) |
+| Home theater | `set_home_theater` (sub on/off and level, surrounds on/off and levels, lip-sync delay) |
+| Speaker setup | `set_speaker_options` (balance, button lock, Trueplay, fixed volume), `rename_speaker`, `create_stereo_pair`, `separate_stereo_pair`, `set_status_light` |
 | Grouping | `group_speakers`, `ungroup_speaker`, `group_all` |
-| Queue | `get_queue`, `play_from_queue`, `remove_from_queue`, `clear_queue` |
-| Music | `list_favorites`, `play_favorite`, `list_sonos_playlists`, `play_sonos_playlist`, `search_library`, `play_library_item` |
+| Queue | `get_queue`, `play_from_queue`, `add_share_link` (Spotify, Apple Music, TIDAL, Deezer links), `add_uri_to_queue`, `move_in_queue`, `remove_from_queue`, `clear_queue` |
+| Favorites and playlists | `list_favorites`, `play_favorite`, `list_sonos_playlists`, `play_sonos_playlist` |
 | Editing Sonos Playlists | `get_sonos_playlist`, `create_sonos_playlist` (empty or from a queue), `add_to_sonos_playlist` (from a speaker's queue), `remove_from_sonos_playlist`, `move_in_sonos_playlist`, `clear_sonos_playlist`, `delete_sonos_playlist` |
-| Timers and alarms | `set_sleep_timer`, `list_alarms`, `set_alarm_enabled`, `set_status_light` |
+| Streaming services | `list_music_services`, `music_service_sign_in`, `search_music_service`, `play_music_service_item` |
+| Local music library | `search_library`, `play_library_item`, `update_music_library` (re-scan the share) |
+| Announcements | `announce` (play a clip, then put back what was playing) |
+| Timers and alarms | `set_sleep_timer`, `list_alarms`, `create_alarm`, `update_alarm` (also switches one on or off), `delete_alarm` |
 
 Speakers are named by room. Names are case-insensitive, and a partial name
 works when it matches only one room. Playback commands sent to a grouped
-speaker apply to the whole group.
+speaker apply to the whole group. Queue, playlist and search positions are
+numbered from 1.
 
 ## Requirements
 
@@ -96,6 +105,15 @@ To stop and remove it, run the same command with `bootout` in place of
 - **Streaming services.** Favorites from most services play. Some services
   (YouTube Music is one) refuse to start over the local protocol and return a
   UPnP error; those need the Sonos app or the official cloud API.
+- **Share links** work only for a service that is linked in the Sonos app.
+- **Searching a streaming service** needs no sign-in for TuneIn. Most others
+  need `music_service_sign_in` once: it returns a link to approve in a browser.
+  That sign-in is saved by SoCo on the machine running the server, and not
+  every service allows it.
+- **Announcements** need an audio file URL the speaker itself can fetch, such
+  as a file served from a machine on your network.
+- **Alarms** are saved on one speaker and copied to the others a moment later,
+  so alarm tools wait briefly before they answer.
 - **Adding to a Sonos Playlist** takes tracks from a speaker's queue: play or
   queue the music first, then add the current track or chosen queue positions.
   There is no search of streaming services.
