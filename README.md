@@ -102,14 +102,17 @@ To stop and remove it, run the same command with `bootout` in place of
 - **Discovery** uses multicast (SSDP). If that is blocked on your network, set
   `SONOS_SPEAKER_IPS` to a comma-separated list of speaker IP addresses; one
   address is enough to find the rest.
-- **Streaming services.** Favorites from most services play. Some services
-  (YouTube Music is one) refuse to start over the local protocol and return a
-  UPnP error; those need the Sonos app or the official cloud API.
-- **Share links** work only for a service that is linked in the Sonos app.
+- **Streaming services.** Favorites play whatever service they come from,
+  including YouTube Music playlists, albums and mixes.
+- **Share links** work for Spotify, Apple Music, TIDAL and Deezer, and only
+  for a service that is linked in the Sonos app. YouTube Music links cannot
+  work: Sonos addresses YouTube Music by private IDs that only the Sonos app
+  can look up. Save the item as a Sonos Favorite and use `play_favorite`.
 - **Searching a streaming service** needs no sign-in for TuneIn. Most others
   need `music_service_sign_in` once: it returns a link to approve in a browser.
-  That sign-in is saved by SoCo on the machine running the server, and not
-  every service allows it.
+  That sign-in is saved by SoCo on the machine running the server. Some
+  services, YouTube Music among them, accept sign-ins only from Sonos's own
+  apps and cannot be searched.
 - **Announcements** need an audio file URL the speaker itself can fetch, such
   as a file served from a machine on your network.
 - **Alarms** are saved on one speaker and copied to the others a moment later,

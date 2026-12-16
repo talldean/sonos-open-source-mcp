@@ -731,7 +731,8 @@ def add_share_link(
     """Add a track, album or playlist to the queue from a streaming service share link.
 
     Works with Spotify, Apple Music, TIDAL and Deezer links (the "Share > Copy
-    link" URL), for services that are linked in the Sonos app. By default it
+    link" URL), for services that are linked in the Sonos app. YouTube Music
+    links are not supported; use play_favorite for YouTube Music. By default it
     goes at the end of the queue; play_next puts it after the current track,
     and play_now starts it straight away.
     """
@@ -739,6 +740,13 @@ def add_share_link(
     with contextlib.redirect_stdout(sys.stderr):  # SoCo prints on plugin load; stdout is the stdio transport
         plugin = ShareLinkPlugin(coord)
     if not plugin.is_share_link(link):
+        if any(host in link for host in ("music.youtube.com", "youtube.com/", "youtu.be/")):
+            raise ValueError(
+                "YouTube Music links cannot be queued. Sonos plays YouTube Music through "
+                "private IDs that only the Sonos app can look up, not the video ID in the "
+                "link. Save the item as a Sonos Favorite or into a playlist that is one, "
+                "then use play_favorite."
+            )
         raise ValueError("Not a Spotify, Apple Music, TIDAL or Deezer share link")
     try:
         first = plugin.add_share_link_to_queue(link, position=_next_slot(coord) if play_next else 0)
@@ -1120,7 +1128,16 @@ def music_service_sign_in(service: str, step: Literal["start", "finish"]) -> dic
     if svc.auth_type not in ("DeviceLink", "AppLink"):
         raise ValueError(f"{svc.service_name} uses {svc.auth_type} sign-in, which is not supported")
     if step == "start":
-        return {"service": svc.service_name, "open_this_link": svc.begin_authentication(),
+        try:
+            link = svc.begin_authentication()
+        except Exception as exc:
+            if "403" in str(exc) or "401" in str(exc):
+                raise ValueError(
+                    f"{svc.service_name} only accepts sign-ins from Sonos's own apps, "
+                    "so it cannot be searched from here."
+                ) from exc
+            raise
+        return {"service": svc.service_name, "open_this_link": link,
                 "then": 'Approve access in the browser, then call again with step="finish"'}
     svc.complete_authentication()
     return {"service": svc.service_name, "signed_in": True}
