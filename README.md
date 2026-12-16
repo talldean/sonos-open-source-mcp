@@ -10,6 +10,22 @@ Everything goes over your local network. There is no Sonos account, API key or
 cloud service involved. The machine running the server must be on the same
 network as the speakers.
 
+## Tools
+
+| Area | Tools |
+| --- | --- |
+| Speakers | `list_speakers`, `speaker_info`, `now_playing` |
+| Playback | `playback` (play, pause, stop, next, previous), `seek`, `set_play_mode` (shuffle, repeat, crossfade), `play_uri`, `switch_source` (TV, line-in) |
+| Volume and sound | `set_volume`, `adjust_volume`, `set_mute`, `set_sound` (bass, treble, loudness, night mode, speech enhancement) |
+| Grouping | `group_speakers`, `ungroup_speaker`, `group_all` |
+| Queue | `get_queue`, `play_from_queue`, `remove_from_queue`, `clear_queue` |
+| Music | `list_favorites`, `play_favorite`, `list_sonos_playlists`, `play_sonos_playlist`, `search_library`, `play_library_item` |
+| Timers and alarms | `set_sleep_timer`, `list_alarms`, `set_alarm_enabled`, `set_status_light` |
+
+Speakers are named by room. Names are case-insensitive, and a partial name
+works when it matches only one room. Playback commands sent to a grouped
+speaker apply to the whole group.
+
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (`brew install uv`). The dependencies are
@@ -70,22 +86,6 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.sonos-open-s
 To stop and remove it, run the same command with `bootout` in place of
 `bootstrap`, then delete the file. After changing `server.py`, restart with
 `launchctl kickstart -k gui/$(id -u)/com.example.sonos-open-source-mcp`.
-
-## Tools
-
-| Area | Tools |
-| --- | --- |
-| Speakers | `list_speakers`, `speaker_info`, `now_playing` |
-| Playback | `playback` (play, pause, stop, next, previous), `seek`, `set_play_mode` (shuffle, repeat, crossfade), `play_uri`, `switch_source` (TV, line-in) |
-| Volume and sound | `set_volume`, `adjust_volume`, `set_mute`, `set_sound` (bass, treble, loudness, night mode, speech enhancement) |
-| Grouping | `group_speakers`, `ungroup_speaker`, `group_all` |
-| Queue | `get_queue`, `play_from_queue`, `remove_from_queue`, `clear_queue` |
-| Music | `list_favorites`, `play_favorite`, `list_sonos_playlists`, `play_sonos_playlist`, `search_library`, `play_library_item` |
-| Timers and alarms | `set_sleep_timer`, `list_alarms`, `set_alarm_enabled`, `set_status_light` |
-
-Speakers are named by room. Names are case-insensitive, and a partial name
-works when it matches only one room. Playback commands sent to a grouped
-speaker apply to the whole group.
 
 ## Notes and limits
 
