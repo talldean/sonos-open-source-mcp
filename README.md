@@ -56,6 +56,21 @@ Options: `--host` (default `0.0.0.0`) and `--port` (default `8765`).
 > speakers through it, which is also true of the speakers themselves. Do not
 > expose the port to the internet.
 
+### Keeping it running on a Mac
+
+To start the HTTP server at login and restart it if it stops, install it as a
+launchd agent. Copy `launchd/sonos-open-source-mcp.plist.example` to
+`~/Library/LaunchAgents/com.example.sonos-open-source-mcp.plist`, fix the three
+paths inside it, then:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.sonos-open-source-mcp.plist
+```
+
+To stop and remove it, run the same command with `bootout` in place of
+`bootstrap`, then delete the file. After changing `server.py`, restart with
+`launchctl kickstart -k gui/$(id -u)/com.example.sonos-open-source-mcp`.
+
 ## Tools
 
 | Area | Tools |
